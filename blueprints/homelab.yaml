@@ -14,6 +14,7 @@ entries:
     attrs:
       groups:
         - !KeyOf admins
+        - !Find [authentik_core.group, [name, authentik Admins]]
 
   - model: authentik_core.user
     identifiers:
@@ -24,6 +25,7 @@ entries:
       password: !Env ALEX_PASSWORD
       groups:
         - !KeyOf admins
+        - !Find [authentik_core.group, [name, authentik Admins]]
 
   # CRONN has no OIDC: caddy asks the embedded outpost before forwarding (forward auth).
   - model: authentik_providers_proxy.proxyprovider
