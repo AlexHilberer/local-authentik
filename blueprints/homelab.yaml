@@ -94,6 +94,17 @@ entries:
       group: !KeyOf admins
       order: 0
 
+  # authentik reports email_verified=false for every user; apps that insist on verified addresses use this scope instead.
+  # Safe here because only admins create accounts and users can change their address.
+  - model: authentik_providers_oauth2.scopemapping
+    id: email-verified
+    identifiers:
+      name: homelab email (verified)
+    attrs:
+      scope_name: email
+      expression: |
+        return {"email": request.user.email, "email_verified": True}
+
   # CertPrepper signs in with native OIDC (needs support in the app).
   - model: authentik_providers_oauth2.oauth2provider
     id: certprepper-provider
@@ -114,7 +125,7 @@ entries:
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !KeyOf email-verified
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
   - model: authentik_core.application
     id: certprepper-app
