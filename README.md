@@ -1,31 +1,77 @@
 # local-authentik
 
-Homelab setup of [authentik](https://goauthentik.io/): user management and central single sign-on (SSO) for the homelab. Reachable at **https://auth.hilberer.dev**. This repository holds the configuration only; the program is the upstream image `ghcr.io/goauthentik/server`.
+Central single sign-on (SSO) for a single-host homelab, based on [authentik](https://goauthentik.io/). Every service signs its users in here, either through native OpenID Connect (OIDC) or, for apps without sign-in support, through forward authentication at the reverse proxy. This repository holds the configuration only; the program is the upstream image `ghcr.io/goauthentik/server`.
 
-authentik is not used yet. Intended use: every service that can sign users in through OIDC or SAML uses it. CertPrepper and Expense-Tracker keep their own sign-in. How a project connects is in [`docs/OIDC.md`](docs/OIDC.md).
+## What it does
 
-## Files
+| Application | Integration | Notes |
+|-------------|-------------|-------|
+| Scheduler dashboard | Forward authentication (proxy provider, embedded outpost) | The app has no sign-in of its own |
+| Container management UI | Native OIDC | Users are created on first sign-in |
+| Exam trainer | Native OIDC | Admin rights by email allow-list in the app |
+| Expense tracker | Native OIDC | Implemented in the app |
 
-| File | Purpose |
+All applications and their access policies are declared in `blueprints/homelab.yaml`, so the setup is reproducible from the repository and a deploy applies changes automatically.
+
+## How it works
+
+- Two containers from the same image: `server` (UI and API) and `worker` (background tasks, blueprint application).
+- State lives in a schema of the central PostgreSQL (see `central_postgres`) plus the volume `media`. There is no separate database container.
+- Blueprints in `blueprints/` are mounted read-only and applied on start and whenever a file changes.
+- Client secrets and the initial user password are never stored in the repository: blueprints read them with `!Env`, and the compose file passes them from the git-ignored `.env`.
+- Access to each application is bound to a group (`homelab-admins`).
+- A custom scope mapping reports verified email addresses, because authentik marks every address as unverified by default and some clients refuse those.
+- The reverse proxy terminates HTTPS and forwards the SSO host to port 9100 of the host. For forward authentication, it calls the embedded outpost at `/outpost.goauthentik.io/auth/caddy` before proxying a request.
+
+## Layout
+
+| Path | Purpose |
 |------|---------|
-| `docker-compose.yml` | `server` (UI and API on host port 9100) and `worker`; both use the schema `authentik` of the central Postgres |
-| `.env.example` | `PG_PASS` (password of the role `authentik`), `AUTHENTIK_SECRET_KEY`, `AUTHENTIK_BOOTSTRAP_PASSWORD`; copy to `.env` (git-ignored) |
-| `blueprints/` | Declarative configuration, mounted read-only at `/blueprints/custom`; every `*.yaml` is applied on start and when it changes |
-| `blueprints/example-oidc-app.yaml.example` | Template for an OIDC application; copy to `<project>.yaml` and edit |
-| `docs/OIDC.md` | Endpoints, claims and registration steps for projects that sign in through authentik |
-| `.github/workflows/deploy.yml` | Deploys on push to `main` through the runner of `local_github_actions_container` |
+| `docker-compose.yml` | `server` and `worker` services |
+| `blueprints/homelab.yaml` | Groups, users, providers, applications, policy bindings, outpost |
+| `blueprints/example-oidc-app.yaml.example` | Template for a new OIDC application |
+| `docs/OIDC.md` | Endpoints, claims and registration steps for client applications |
+| `.env.example` | Settings and secrets; copy to `.env` (git-ignored) |
+| `.github/workflows/deploy.yml` | Deploys on push to `main` via a self-hosted runner |
+
+## Configuration
+
+| Variable | Meaning |
+|----------|---------|
+| `PG_PASS` | Password of the database role `authentik` |
+| `AUTHENTIK_SECRET_KEY` | Signing key; generate with `openssl rand -base64 48` and never change it after the first start |
+| `AUTHENTIK_BOOTSTRAP_PASSWORD`, `AUTHENTIK_BOOTSTRAP_EMAIL` | Initial admin (`akadmin`), used on the first start only |
+| `ALEX_PASSWORD` | Password of the regular admin user created by the blueprint |
+| `*_CLIENT_SECRET` | One secret per OIDC client (`PORTAINER`, `CERTPREPPER`, `EXPENSE_TRACKER`) |
+| `AUTHENTIK_PORT` | Host port of the web UI (default `9100`) |
+| `AUTHENTIK_TAG` | Pinned authentik release |
 
 ## Run
 
+Create the role and schema first (`central_postgres/scripts/create-project.sh authentik`). authentik opens more connections than the default role limit allows and runs `CREATE SCHEMA IF NOT EXISTS` at startup, so two one-time statements are needed:
+
+```sql
+ALTER ROLE authentik CONNECTION LIMIT 100;
+GRANT CREATE ON DATABASE central TO authentik;
+```
+
+Then:
+
 ```bash
-cp .env.example .env   # fill in all three secrets
+cp .env.example .env     # fill in the secrets
 docker compose up -d
 ```
 
-The first start creates the admin user `akadmin` with `AUTHENTIK_BOOTSTRAP_PASSWORD`; sign in at https://auth.hilberer.dev/if/flow/initial-setup/ or https://auth.hilberer.dev.
+Sign in as `akadmin` with `AUTHENTIK_BOOTSTRAP_PASSWORD`.
 
-## Notes
+## Add an application
 
-- The database is the schema `authentik` of `central_postgres` (database `central`, role `authentik`, set via `AUTHENTIK_POSTGRESQL__DEFAULT_SCHEMA`). The role's connection limit is raised to 100 (`ALTER ROLE authentik CONNECTION LIMIT 100`), because authentik opens more connections than the default of 20, and it has `GRANT CREATE ON DATABASE central TO authentik`, because authentik runs `CREATE SCHEMA IF NOT EXISTS` at start, which needs that right even for an existing schema. Both grants are set by hand and survive `docker compose run --rm schemas`. The volume `media` and the nightly dump of `central_postgres` hold all data; `AUTHENTIK_SECRET_KEY` must never change after the first start.
-- Caddy (`local-caddy`) terminates HTTPS and forwards `auth.hilberer.dev` to host port 9100.
-- Update: change `AUTHENTIK_TAG` (default 2026.11.0) and run `docker compose up -d`; authentik migrates its database itself. Run `central_postgres/scripts/backup.sh` first.
+1. Copy `blueprints/example-oidc-app.yaml.example` to `blueprints/<name>.yaml` (or add entries to `homelab.yaml`) and set slug, name and redirect URI.
+2. Add `<NAME>_CLIENT_SECRET` to `.env` and to the environment of `server` and `worker` in `docker-compose.yml`.
+3. Deploy. The application, provider and binding exist afterwards; configure the client with the values from [`docs/OIDC.md`](docs/OIDC.md).
+
+## Operations
+
+- Update: change `AUTHENTIK_TAG` and run `docker compose up -d`; authentik migrates its database on start. Take a database backup first.
+- Re-apply blueprints manually: `docker compose exec worker ak apply_blueprint /blueprints/custom/homelab.yaml`.
+- Containers on the same host cannot resolve names from the local DNS zone. Clients that call the SSO host from inside a container need `extra_hosts: ["<sso-host>:host-gateway"]` (see `docs/OIDC.md`).
