@@ -10,6 +10,7 @@ Central single sign-on (SSO) for a single-host homelab, based on [authentik](htt
 | Container management UI | Native OIDC | Users are created on first sign-in |
 | Exam trainer | Native OIDC | Admin rights by email allow-list in the app |
 | Expense tracker | Native OIDC | Implemented in the app |
+| SkillAtlas | Native OIDC | Implemented in the app; only the email allow-list of the app lets users in |
 
 All applications and their access policies are declared in `blueprints/homelab.yaml`, so the setup is reproducible from the repository and a deploy applies changes automatically.
 
@@ -42,7 +43,7 @@ All applications and their access policies are declared in `blueprints/homelab.y
 | `AUTHENTIK_SECRET_KEY` | Signing key; generate with `openssl rand -base64 48` and never change it after the first start |
 | `AUTHENTIK_BOOTSTRAP_PASSWORD`, `AUTHENTIK_BOOTSTRAP_EMAIL` | Initial admin (`akadmin`), used on the first start only |
 | `ALEX_PASSWORD` | Password of the regular admin user created by the blueprint |
-| `*_CLIENT_SECRET` | One secret per OIDC client (`PORTAINER`, `CERTPREPPER`, `EXPENSE_TRACKER`) |
+| `*_CLIENT_SECRET` | One secret per OIDC client (`PORTAINER`, `CERTPREPPER`, `EXPENSE_TRACKER`, `SKILLATLAS`) |
 | `AUTHENTIK_PORT` | Host port of the web UI (default `9100`) |
 | `AUTHENTIK_TAG` | Pinned authentik release |
 
