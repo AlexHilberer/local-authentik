@@ -31,7 +31,7 @@ All applications and their access policies are declared in `blueprints/`, so the
 | Path | Purpose |
 |------|---------|
 | `docker-compose.yml` | `server` and `worker` services |
-| `blueprints/homelab.yaml` | Groups, users, providers, applications, policy bindings, outpost |
+| `blueprints/` | Groups, users, providers, applications, policy bindings and outpost (`homelab.yaml`, `litellm.yaml`, `jellyfin.yaml`) |
 | `blueprints/example-oidc-app.yaml.example` | Template for a new OIDC application |
 | `docs/OIDC.md` | Endpoints, claims and registration steps for client applications |
 | `.env.example` | Settings and secrets; copy to `.env` (git-ignored) |
