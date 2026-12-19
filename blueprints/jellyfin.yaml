@@ -12,7 +12,7 @@ entries:
     attrs:
       scope_name: groups
       expression: |
-        return {"groups": [group.name for group in request.user.ak_groups.all()]}
+        return [group.name for group in request.user.ak_groups.all()]
   - model: authentik_providers_oauth2.oauth2provider
     id: provider
     identifiers:
@@ -27,6 +27,8 @@ entries:
       client_id: jellyfin
       client_secret: !Env JELLYFIN_CLIENT_SECRET
       redirect_uris:
+        - matching_mode: strict
+          url: https://jellyfin.hilberer.dev/sso/OID/redirect/jellyfin
         - matching_mode: strict
           url: https://jellyfin.hilberer.dev/sso/OID/r/jellyfin
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
