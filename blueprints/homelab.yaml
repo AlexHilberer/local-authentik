@@ -51,12 +51,37 @@ entries:
       group: !KeyOf admins
       order: 0
 
+  # MeTube has no sign-in: caddy asks the embedded outpost before forwarding (forward auth).
+  - model: authentik_providers_proxy.proxyprovider
+    id: metube-provider
+    identifiers:
+      name: metube
+    attrs:
+      mode: forward_single
+      external_host: https://metube.hilberer.dev
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+  - model: authentik_core.application
+    id: metube-app
+    identifiers:
+      slug: metube
+    attrs:
+      name: MeTube
+      provider: !KeyOf metube-provider
+      meta_launch_url: https://metube.hilberer.dev
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf metube-app
+      group: !KeyOf admins
+      order: 0
+
   - model: authentik_outposts.outpost
     identifiers:
       name: authentik Embedded Outpost
     attrs:
       providers:
         - !KeyOf cronn-provider
+        - !KeyOf metube-provider
 
   # Portainer signs in with native OIDC.
   - model: authentik_providers_oauth2.oauth2provider

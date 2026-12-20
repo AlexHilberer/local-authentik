@@ -7,6 +7,7 @@ Central single sign-on (SSO) for a single-host homelab, based on [authentik](htt
 | Application | Integration | Notes |
 |-------------|-------------|-------|
 | Scheduler dashboard | Forward authentication (proxy provider, embedded outpost) | The app has no sign-in of its own |
+| Song downloader | Forward authentication (proxy provider, embedded outpost) | `blueprints/homelab.yaml`; the app has no sign-in of its own |
 | Container management UI | Native OIDC | Users are created on first sign-in |
 | Exam trainer | Native OIDC | Admin rights by email allow-list in the app |
 | Expense tracker | Native OIDC | Implemented in the app |
