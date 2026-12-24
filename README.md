@@ -14,6 +14,7 @@ Central single sign-on (SSO) for a single-host homelab, based on [authentik](htt
 | SkillAtlas | Native OIDC | Implemented in the app; only the email allow-list of the app lets users in |
 | LiteLLM (LLM gateway, admin UI) | Native OIDC | Generic SSO in LiteLLM; `blueprints/litellm.yaml`, only the group `homelab-admins` may sign in |
 | Grafana (monitoring dashboards) | Native OIDC | Generic OAuth in Grafana; `blueprints/grafana.yaml`, only `homelab-admins` may sign in, as Grafana admin |
+| What's up Docker (image update checks) | Native OIDC | `blueprints/wud.yaml`; only `homelab-admins` may sign in, as WUD admin |
 | Jellyfin (media server) | OIDC through the community SSO plugin | `blueprints/jellyfin.yaml`; the plugin signs in users by `preferred_username` and reads the `groups` claim for access and admin rights, only `homelab-admins` may sign in |
 | Quantum (web file server) | Native OIDC | `blueprints/quantum.yaml`; only `homelab-admins` may sign in, the group also grants admin rights |
 
@@ -34,7 +35,7 @@ All applications and their access policies are declared in `blueprints/`, so the
 | Path | Purpose |
 |------|---------|
 | `docker-compose.yml` | `server` and `worker` services |
-| `blueprints/` | Groups, users, providers, applications, policy bindings and outpost (`homelab.yaml`, `litellm.yaml`, `jellyfin.yaml`, `quantum.yaml`, `grafana.yaml`) |
+| `blueprints/` | Groups, users, providers, applications, policy bindings and outpost (`homelab.yaml`, `litellm.yaml`, `jellyfin.yaml`, `quantum.yaml`, `grafana.yaml`, `wud.yaml`) |
 | `blueprints/example-oidc-app.yaml.example` | Template for a new OIDC application |
 | `docs/OIDC.md` | Endpoints, claims and registration steps for client applications |
 | `.env.example` | Settings and secrets; copy to `.env` (git-ignored) |
@@ -48,7 +49,7 @@ All applications and their access policies are declared in `blueprints/`, so the
 | `AUTHENTIK_SECRET_KEY` | Signing key; generate with `openssl rand -base64 48` and never change it after the first start |
 | `AUTHENTIK_BOOTSTRAP_PASSWORD`, `AUTHENTIK_BOOTSTRAP_EMAIL` | Initial admin (`akadmin`), used on the first start only |
 | `ALEX_PASSWORD` | Password of the regular admin user created by the blueprint |
-| `*_CLIENT_SECRET` | One secret per OIDC client (`PORTAINER`, `CERTPREPPER`, `EXPENSE_TRACKER`, `SKILLATLAS`, `LITELLM`, `JELLYFIN`, `QUANTUM`, `GRAFANA`) |
+| `*_CLIENT_SECRET` | One secret per OIDC client (`PORTAINER`, `CERTPREPPER`, `EXPENSE_TRACKER`, `SKILLATLAS`, `LITELLM`, `JELLYFIN`, `QUANTUM`, `GRAFANA`, `WUD`) |
 | `AUTHENTIK_PORT` | Host port of the web UI (default `9100`) |
 | `AUTHENTIK_TAG` | Pinned authentik release |
 
